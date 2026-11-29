@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.png" sizes="180x180" type="image/png">
+  <link rel="apple-touch-icon" href="favicon.png">
+  <title>Barbearia Navalha de Ouro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topo">
+    <a href="#inicio" class="logo">Navalha de Ouro</a>
+    <nav>
+      <a href="#agendar">Agendar</a>
+      <a href="#meus">Meus horários</a>
+      <button id="btn-entrar" class="btn btn-contorno">Entrar</button>
+      <span id="area-usuario" hidden>
+        Olá, <strong id="nome-usuario"></strong>
+        <button id="btn-sair" class="btn btn-contorno">Sair</button>
+      </span>
+    </nav>
+  </header>
+
+  <section id="inicio" class="hero">
+    <div class="hero-caixa">
+      <div class="poste" aria-hidden="true"></div>
+      <h1>Estilo e tradição em cada corte</h1>
+      <p>Agende seu horário online em poucos cliques.</p>
+      <a href="#agendar" class="btn">Agendar agora</a>
+    </div>
+  </section>
+
+  <main>
+    <section id="agendar" class="bloco">
+      <h2>Agende seu horário</h2>
+
+      <h3>1. Escolha os serviços</h3>
+      <div id="servicos" class="grade"></div>
+
+      <h3>2. Data e horário</h3>
+      <input type="date" id="data">
+      <div id="horarios" class="horarios"></div>
+
+      <h3>3. Forma de pagamento</h3>
+      <div class="pagamentos">
+        <label><input type="radio" name="pagamento" value="Pix" checked> 💠 Pix</label>
+        <label><input type="radio" name="pagamento" value="Cartão de crédito"> 💳 Cartão de crédito</label>
+        <label><input type="radio" name="pagamento" value="Cartão de débito"> 💳 Cartão de débito</label>
+        <label><input type="radio" name="pagamento" value="Dinheiro na barbearia"> 💵 Dinheiro na barbearia</label>
+      </div>
+
+      <div class="resumo">
+        <p id="resumo-texto">Selecione ao menos um serviço.</p>
+        <p class="total">Total: <strong id="total">R$ 0,00</strong></p>
+        <button id="btn-confirmar" class="btn">Confirmar agendamento</button>
+        <p id="msg" class="msg"></p>
+      </div>
+    </section>
+
+    <section id="meus" class="bloco">
+      <h2>Meus agendamentos</h2>
+      <div id="lista-agendamentos"></div>
+    </section>
+  </main>
+
+  <footer class="rodape">Navalha de Ouro · Seg a Sáb, 9h às 19h</footer>
+
+  <div id="modal" class="modal" hidden>
+    <div class="caixa">
+      <button id="fechar-modal" class="fechar" aria-label="Fechar">×</button>
+      <div class="abas">
+        <button class="aba ativa" data-aba="login">Entrar</button>
+        <button class="aba" data-aba="cadastro">Criar conta</button>
+      </div>
+      <form id="form-login">
+        <input type="email" id="login-email" placeholder="E-mail" required>
+        <input type="password" id="login-senha" placeholder="Senha" required>
+        <button class="btn">Entrar</button>
+      </form>
+      <form id="form-cadastro" hidden>
+        <input type="text" id="cad-nome" placeholder="Nome" required>
+        <input type="tel" id="cad-tel" placeholder="Telefone" required>
+        <input type="email" id="cad-email" placeholder="E-mail" required>
+        <input type="password" id="cad-senha" placeholder="Senha (mín. 6 caracteres)" minlength="6" required>
+        <button class="btn">Criar conta</button>
+      </form>
+      <p id="msg-auth" class="msg"></p>
+    </div>
+  </div>
+
+  <script src="main.js"></script>
+</body>
+</html>
