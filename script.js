@@ -167,3 +167,39 @@ startBtn.addEventListener("click", alternar);
 resetBtn.addEventListener("click", () => {
   if (preset) escolher(PRESETS.indexOf(preset));
 });
+
+/* ---------- Instalar como app ---------- */
+
+const installBtn = document.getElementById("install");
+const iosHint = document.getElementById("ios-hint");
+let pedidoInstalar = null;
+
+const jaInstalado =
+  window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+
+// Android / Chrome / Edge: o navegador avisa que dá para instalar
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  pedidoInstalar = e;
+  if (!jaInstalado) installBtn.hidden = false;
+});
+
+installBtn.addEventListener("click", async () => {
+  if (!pedidoInstalar) return;
+  pedidoInstalar.prompt();
+  await pedidoInstalar.userChoice;
+  pedidoInstalar = null;
+  installBtn.hidden = true;
+});
+
+window.addEventListener("appinstalled", () => { installBtn.hidden = true; });
+
+// iPhone / iPad: o Safari não tem botão automático, então mostramos a dica
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !jaInstalado) {
+  iosHint.hidden = false;
+}
+
+// Service worker (só funciona em https ou localhost)
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}

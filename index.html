@@ -6,7 +6,15 @@
   <title>Cronômetro de tempos</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600&family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#e6f1fb">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tempos">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -37,6 +45,9 @@
         <button id="reset" class="ghost" disabled>Reiniciar</button>
       </div>
     </section>
+
+    <button id="install" class="install" hidden>Instalar como app</button>
+    <p id="ios-hint" class="hint" hidden>Para instalar: toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p>
   </main>
 
   <script src="script.js"></script>
