@@ -1,190 +1,169 @@
-:root {
-  --ink: #dce9f8;
-  --ink-soft: rgba(220, 233, 248, 0.68);
-  --glass: rgba(255, 255, 255, 0.06);
-  --glass-strong: rgba(255, 255, 255, 0.12);
-  --glass-border: rgba(255, 255, 255, 0.18);
-  --cyan: #6fb8d9;
-  --warn: #e8b4a2;
+// Formatos: duração (em segundos) de cada tempo
+const PRESETS = [
+  { nome: "5 tempos", tempos: [60, 60, 60, 60, 60] },
+  { nome: "1 tempo", tempos: [90] },
+  { nome: "2 tempos", tempos: [60, 120] },
+];
+
+const presetBtns = document.querySelectorAll(".preset");
+const timerEl = document.getElementById("timer");
+const roundEl = document.getElementById("round");
+const displayEl = document.getElementById("display");
+const dotsEl = document.getElementById("dots");
+const startBtn = document.getElementById("start");
+const resetBtn = document.getElementById("reset");
+
+let preset = null;
+let idx = 0;          // tempo atual
+let restante = 0;     // segundos restantes (quando pausado)
+let fimEm = 0;        // timestamp de término do tempo atual
+let rodando = false;
+let terminou = false;
+let intervalo = null;
+let audioCtx = null;
+
+/* ---------- Sons (Web Audio, sem arquivos) ---------- */
+
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  if (audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-
-body {
-  min-height: 100vh;
-  color: var(--ink);
-  font-family: "Space Grotesk", system-ui, sans-serif;
-  background: linear-gradient(160deg, #040b1f 0%, #0a1a3f 55%, #0e2a5c 100%);
-  background-attachment: fixed;
-  display: flex;
-  justify-content: center;
-  padding: 32px 16px;
-  position: relative;
-  overflow-x: hidden;
+function nota(freq, inicio, dur, volume = 0.25) {
+  const ctx = getAudio();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = "sine";
+  osc.frequency.value = freq;
+  const t = ctx.currentTime + inicio;
+  gain.gain.setValueAtTime(0, t);
+  gain.gain.linearRampToValueAtTime(volume, t + 0.02);
+  gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  osc.connect(gain).connect(ctx.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.05);
 }
 
-/* Manchas de cor atrás do vidro, para o efeito aparecer */
-body::before,
-body::after {
-  content: "";
-  position: fixed;
-  border-radius: 50%;
-  filter: blur(70px);
-  z-index: 0;
-  animation: flutuar 18s ease-in-out infinite alternate;
-}
-body::before {
-  width: 420px; height: 420px;
-  top: -120px; left: -100px;
-  background: #2f6fb5;
-  opacity: 0.28;
-}
-body::after {
-  width: 480px; height: 480px;
-  bottom: -160px; right: -140px;
-  background: #3f4aa0;
-  opacity: 0.26;
-  animation-delay: -9s;
-}
-@keyframes flutuar {
-  from { transform: translate(0, 0) scale(1); }
-  to   { transform: translate(60px, 40px) scale(1.15); }
+// Sonzinho ao fim de cada tempo
+function somFimDoTempo() {
+  nota(880, 0, 0.35);
+  nota(660, 0.25, 0.5);
 }
 
-main { width: 100%; max-width: 640px; position: relative; z-index: 1; }
-
-h1 {
-  font-family: "Unbounded", system-ui, sans-serif;
-  font-weight: 600;
-  font-size: 1.6rem;
-  margin-bottom: 24px;
-  text-shadow: none;
+// Musiquinha ao fim de tudo
+function somFinal() {
+  [523, 659, 784, 1047].forEach((f, i) => nota(f, i * 0.18, 0.4));
+  nota(1047, 0.8, 0.9);
 }
 
-/* Base do vidro líquido */
-.preset, .timer, .controls button {
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.22),
-    inset 0 -8px 16px rgba(255, 255, 255, 0.03),
-    0 10px 30px rgba(0, 5, 25, 0.45);
+// Bip curtinho nos 3 últimos segundos
+function bipContagem() {
+  nota(1000, 0, 0.12, 0.15);
 }
 
-.presets {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-bottom: 24px;
+/* ---------- Lógica ---------- */
+
+function formatar(seg) {
+  const s = Math.max(0, Math.ceil(seg));
+  const m = String(Math.floor(s / 60)).padStart(2, "0");
+  const r = String(s % 60).padStart(2, "0");
+  return `${m}:${r}`;
 }
 
-.preset {
-  color: var(--ink);
-  border-radius: 24px;
-  padding: 18px 8px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-family: inherit;
-  transition: transform 0.2s, background 0.2s;
+function desenharPontos() {
+  dotsEl.innerHTML = "";
+  if (!preset || preset.tempos.length < 2) return;
+  preset.tempos.forEach((_, i) => {
+    const d = document.createElement("span");
+    d.className = "dot";
+    if (i < idx || terminou) d.classList.add("done");
+    else if (i === idx) d.classList.add("current");
+    dotsEl.appendChild(d);
+  });
 }
 
-.preset-name {
-  font-family: "Unbounded", system-ui, sans-serif;
-  font-weight: 600;
-  font-size: 1.05rem;
+function desenhar() {
+  displayEl.textContent = formatar(restante);
+  if (terminou) {
+    roundEl.textContent = "Acabou!";
+  } else if (preset.tempos.length === 1) {
+    roundEl.textContent = "1 tempo";
+  } else {
+    roundEl.textContent = `Tempo ${idx + 1} de ${preset.tempos.length}`;
+  }
+  timerEl.classList.toggle("finished", terminou);
+  timerEl.classList.toggle("warning", rodando && restante <= 3 && restante > 0);
+  desenharPontos();
 }
 
-.preset-info { font-size: 0.9rem; color: var(--ink-soft); }
+let ultimoBip = null;
 
-.preset:hover { background: var(--glass-strong); transform: translateY(-2px); }
-.preset.active {
-  background: rgba(120, 175, 235, 0.2);
-  border-color: rgba(150, 195, 240, 0.55);
-  box-shadow:
-    inset 0 1px 2px rgba(255, 255, 255, 0.3),
-    0 0 18px rgba(80, 140, 210, 0.3),
-    0 10px 30px rgba(0, 5, 25, 0.45);
-}
-.preset.active .preset-info { color: var(--ink); }
+function tick() {
+  restante = (fimEm - Date.now()) / 1000;
 
-.timer {
-  border-radius: 36px;
-  padding: 36px 16px 32px;
-  text-align: center;
-  transition: box-shadow 0.3s;
-}
+  const inteiro = Math.ceil(restante);
+  if (inteiro <= 3 && inteiro >= 1 && inteiro !== ultimoBip) {
+    ultimoBip = inteiro;
+    bipContagem();
+  }
 
-.timer.finished {
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.22),
-    0 0 28px rgba(80, 150, 220, 0.4),
-    0 10px 30px rgba(0, 5, 25, 0.45);
-}
-.timer.warning .display { color: var(--warn); text-shadow: none; }
-
-.round {
-  font-family: "Unbounded", system-ui, sans-serif;
-  font-weight: 400;
-  font-size: 1rem;
-  min-height: 1.6em;
-  color: var(--ink-soft);
+  if (restante <= 0) {
+    if (idx < preset.tempos.length - 1) {
+      somFimDoTempo();
+      idx++;
+      restante = preset.tempos[idx];
+      fimEm = Date.now() + restante * 1000;
+      ultimoBip = null;
+    } else {
+      somFinal();
+      parar();
+      terminou = true;
+      restante = 0;
+      startBtn.textContent = "Iniciar";
+      startBtn.disabled = true;
+    }
+  }
+  desenhar();
 }
 
-.display {
-  font-family: "Space Grotesk", system-ui, sans-serif;
-  font-weight: 700;
-  font-size: clamp(4.5rem, 26vw, 8.5rem);
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
-  margin: 8px 0 16px;
-  text-shadow: none;
+function parar() {
+  rodando = false;
+  clearInterval(intervalo);
+  intervalo = null;
 }
 
-.dots { display: flex; justify-content: center; gap: 10px; min-height: 16px; margin-bottom: 24px; }
-
-.dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 1.5px solid var(--glass-border);
-  background: var(--glass);
-}
-.dot.current { background: var(--ink); border-color: var(--ink); }
-.dot.done { background: var(--cyan); border-color: var(--cyan); box-shadow: none; }
-
-.controls { display: flex; justify-content: center; gap: 12px; }
-
-.controls button {
-  font-family: "Unbounded", system-ui, sans-serif;
-  font-weight: 500;
-  font-size: 1rem;
-  color: var(--ink);
-  padding: 14px 30px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: transform 0.15s, background 0.2s;
-}
-.controls button:hover:not(:disabled) { transform: translateY(-2px); background: var(--glass-strong); }
-.controls button:active:not(:disabled) { transform: scale(0.97); }
-
-.controls .main {
-  background: rgba(90, 150, 220, 0.3);
-  border-color: rgba(150, 195, 240, 0.5);
-}
-.controls .main:hover:not(:disabled) { background: rgba(90, 150, 220, 0.42); }
-.controls button:disabled { opacity: 0.45; cursor: not-allowed; }
-
-button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-
-@media (max-width: 480px) {
-  .presets { grid-template-columns: 1fr; }
-  .preset { flex-direction: row; justify-content: space-between; align-items: center; padding: 16px 20px; }
+function escolher(i) {
+  parar();
+  preset = PRESETS[i];
+  idx = 0;
+  terminou = false;
+  restante = preset.tempos[0];
+  ultimoBip = null;
+  presetBtns.forEach((b, j) => b.classList.toggle("active", j === i));
+  startBtn.disabled = false;
+  resetBtn.disabled = false;
+  startBtn.textContent = "Iniciar";
+  desenhar();
 }
 
-@media (prefers-reduced-motion: reduce) {
-  body::before, body::after { animation: none; }
+function alternar() {
+  if (!preset || terminou) return;
+  getAudio(); // libera o áudio após o clique
+  if (rodando) {
+    parar();
+    startBtn.textContent = "Continuar";
+  } else {
+    rodando = true;
+    fimEm = Date.now() + restante * 1000;
+    intervalo = setInterval(tick, 200);
+    startBtn.textContent = "Pausar";
+  }
+  desenhar();
 }
+
+presetBtns.forEach((b, i) => b.addEventListener("click", () => escolher(i)));
+startBtn.addEventListener("click", alternar);
+resetBtn.addEventListener("click", () => {
+  if (preset) escolher(PRESETS.indexOf(preset));
+});
